@@ -121,7 +121,7 @@ class SmartIndexWorker(context: Context, params: WorkerParameters) : Worker(cont
             SmartIndexer.setRunning(context, false)
             return Result.success()
         }
-        if (!SmartModel.isDownloaded(context)) {
+        if (!SmartModel.isReady(context)) {
             SmartIndexer.setRunning(context, false)
             return Result.success()
         }
