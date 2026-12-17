@@ -394,7 +394,6 @@ class SwipeCleanupActivity : SimpleActivity() {
             return
         }
         counter.text = getString(R.string.swipe_pick_album)
-        addAlbumButton(getString(R.string.swipe_all_media), allItems.size) { startSession(allItems) }
         val byBucket = allItems.groupBy { it.bucket }.entries.sortedByDescending { it.value.size }
         for ((bucket, bucketItems) in byBucket) {
             addAlbumButton(bucket, bucketItems.size) { startSession(ArrayList(bucketItems)) }
