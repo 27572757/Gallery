@@ -14,6 +14,10 @@
         android:title="@string/show_all"
         app:showAsAction="always" />
     <item
+        android:id="@+id/swipe_cleanup"
+        android:title="@string/swipe_cleanup"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/sort"
         android:icon="@drawable/ic_sort_vector"
         android:title="@string/sort_by"
