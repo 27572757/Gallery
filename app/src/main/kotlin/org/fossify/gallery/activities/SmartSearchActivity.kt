@@ -13,11 +13,13 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.util.Log
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -56,11 +58,13 @@ class SmartSearchActivity : SimpleActivity() {
     private lateinit var statusText: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var actionButton: Button
+    private lateinit var importButton: Button
     private lateinit var searchInput: EditText
     private lateinit var emptyText: TextView
     private lateinit var adapter: ResultsAdapter
     private val handler = Handler(Looper.getMainLooper())
-    private var downloading = false
+    private var preparing = false
+    private var lastModelError: String? = null
     private var searching = false
 
     private val progressPoller = object : Runnable {
@@ -74,7 +78,7 @@ class SmartSearchActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(buildUi())
         // pick up newly added photos automatically when the model is ready
-        if (SmartModel.isDownloaded(this) && !SmartIndexer.isPaused(this)) {
+        if (SmartModel.isReady(this) && !SmartIndexer.isPaused(this)) {
             SmartIndexer.start(this)
         }
         refreshStatus()
@@ -222,6 +226,18 @@ class SmartSearchActivity : SimpleActivity() {
         }
         root.addView(actionButton)
 
+        importButton = roundedButton(getString(R.string.smart_import_model_zip)).apply {
+            visibility = View.GONE
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            params.topMargin = dp(4)
+            params.bottomMargin = dp(8)
+            layoutParams = params
+            setOnClickListener { pickModelZip() }
+        }
+        root.addView(importButton)
+
         emptyText = TextView(this).apply {
             textSize = 16f
             setTextColor(Color.rgb(0x9A, 0xA7, 0xB8))
@@ -245,14 +261,21 @@ class SmartSearchActivity : SimpleActivity() {
 
     private fun refreshStatus() {
         if (!::statusText.isInitialized) return
-        if (downloading) return
-        if (!SmartModel.isDownloaded(this)) {
-            statusText.text = getString(R.string.smart_model_needed, SmartModel.totalSizeMb())
+        if (preparing) return
+        if (!SmartModel.isReady(this)) {
+            val error = lastModelError
+            statusText.text = error
+                ?: getString(R.string.smart_model_needed, SmartModel.totalSizeMb())
             progressBar.visibility = View.GONE
             actionButton.visibility = View.VISIBLE
-            actionButton.text = getString(R.string.smart_download_model)
+            actionButton.text = getString(
+                if (error != null) R.string.smart_retry else R.string.smart_prepare_model
+            )
+            importButton.visibility = View.VISIBLE
             return
         }
+        lastModelError = null
+        importButton.visibility = View.GONE
         val progress = SmartIndexer.progress(this)
         val indexedInDb = try {
             SmartIndexDb(this).use { it.count() }
@@ -293,7 +316,7 @@ class SmartSearchActivity : SimpleActivity() {
 
     private fun onActionClicked() {
         when {
-            !SmartModel.isDownloaded(this) -> downloadModel()
+            !SmartModel.isReady(this) -> prepareModel()
             SmartIndexer.isPaused(this) -> {
                 SmartIndexer.start(this)
                 refreshStatus()
@@ -309,42 +332,112 @@ class SmartSearchActivity : SimpleActivity() {
         }
     }
 
-    private fun downloadModel() {
-        if (downloading) return
-        downloading = true
+    private fun prepareModel() {
+        runModelPreparation { onProgress ->
+            SmartModel.extractFromAssets(this, onProgress)
+        }
+    }
+
+    private fun pickModelZip() {
+        if (preparing) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+            )
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_IMPORT_MODEL_ZIP)
+        } catch (e: Exception) {
+            Log.e(TAG, "No file picker available for model ZIP import", e)
+            Toast.makeText(this, R.string.smart_import_no_picker, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_IMPORT_MODEL_ZIP || resultCode != RESULT_OK) return
+        val uri: Uri = data?.data ?: return
+        runModelPreparation { onProgress ->
+            SmartModel.importFromZip(this, uri, onProgress)
+        }
+    }
+
+    private fun runModelPreparation(
+        prepare: (onProgress: (done: Long, total: Long) -> Unit) -> Unit
+    ) {
+        if (preparing) return
+        preparing = true
+        lastModelError = null
         actionButton.visibility = View.GONE
+        importButton.visibility = View.GONE
         progressBar.visibility = View.VISIBLE
         progressBar.progress = 0
-        statusText.text = getString(R.string.smart_downloading_model, 0)
+        statusText.text = getString(R.string.smart_preparing_model, 0)
         Thread {
-            val ok = try {
-                SmartModel.download(this) { downloaded, total ->
+            var failure: SmartModel.ModelException? = null
+            try {
+                prepare { done, total ->
                     handler.post {
-                        val pct = if (total > 0) (downloaded * 100 / total).toInt() else 0
-                        statusText.text = getString(R.string.smart_downloading_model, pct)
+                        val pct = if (total > 0) {
+                            (done * 100 / total).toInt().coerceIn(0, 100)
+                        } else {
+                            0
+                        }
+                        statusText.text = getString(R.string.smart_preparing_model, pct)
                         progressBar.progress = pct * 10
                     }
                 }
+            } catch (e: SmartModel.ModelException) {
+                Log.e(TAG, "Smart model preparation failed: ${e.failure} ${e.fileName}", e)
+                failure = e
             } catch (e: Exception) {
-                false
+                Log.e(TAG, "Smart model preparation failed unexpectedly", e)
+                failure = SmartModel.ModelException(SmartModel.Failure.IO_ERROR, "", e)
             }
             handler.post {
-                downloading = false
-                if (ok) {
+                preparing = false
+                val error = failure
+                if (error == null) {
                     Toast.makeText(this, R.string.smart_model_ready, Toast.LENGTH_SHORT).show()
                     SmartIndexer.start(this)
+                    refreshStatus()
                 } else {
-                    Toast.makeText(this, R.string.smart_download_failed, Toast.LENGTH_LONG).show()
+                    val message = modelFailureMessage(error)
+                    lastModelError = message
+                    statusText.text = message
+                    progressBar.visibility = View.GONE
+                    actionButton.visibility = View.VISIBLE
+                    actionButton.text = getString(R.string.smart_retry)
+                    importButton.visibility = View.VISIBLE
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                 }
-                refreshStatus()
             }
         }.start()
+    }
+
+    private fun modelFailureMessage(error: SmartModel.ModelException): String {
+        val fileSuffix = if (error.fileName.isNotEmpty()) " (${error.fileName})" else ""
+        return when (error.failure) {
+            SmartModel.Failure.NOT_ENOUGH_SPACE ->
+                getString(R.string.smart_model_no_space, SmartModel.totalSizeMb())
+            SmartModel.Failure.CORRUPT_FILE ->
+                getString(R.string.smart_model_corrupt) + fileSuffix
+            SmartModel.Failure.MISSING_FILE ->
+                getString(R.string.smart_model_missing) + fileSuffix
+            SmartModel.Failure.IO_ERROR ->
+                getString(R.string.smart_model_prepare_failed) + fileSuffix
+        }
     }
 
     private fun runSearch() {
         val query = searchInput.text?.toString()?.trim().orEmpty()
         if (query.isEmpty() || searching) return
-        if (!SmartModel.isDownloaded(this)) {
+        if (!SmartModel.isReady(this)) {
             Toast.makeText(this, R.string.smart_model_needed_short, Toast.LENGTH_LONG).show()
             refreshStatus()
             return
@@ -412,6 +505,11 @@ class SmartSearchActivity : SimpleActivity() {
             putExtra(SHOW_ALL, false)
             startActivity(this)
         }
+    }
+
+    companion object {
+        private const val TAG = "SmartSearch"
+        private const val REQUEST_IMPORT_MODEL_ZIP = 4711
     }
 
     private inner class ResultsAdapter : RecyclerView.Adapter<ResultsAdapter.Holder>() {
