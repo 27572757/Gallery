@@ -203,6 +203,8 @@ dependencies {
     implementation(libs.zjupure.webpdecoder)
 
     implementation(libs.bundles.room)
+    implementation(libs.onnxruntime.android)
+    implementation(libs.androidx.work.runtime)
     ksp(libs.androidx.room.compiler)
     detektPlugins(libs.compose.detekt)
 }

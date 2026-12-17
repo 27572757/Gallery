@@ -26,6 +26,27 @@
     <string name="swipe_deleting">Deleting…</string>
     <string name="swipe_deleted_count">Deleted %1$d items</string>
     <string name="swipe_finish_first">Finish the deletion first, or undo the marked items</string>
+    <string name="smart_search">Smart search</string>
+    <string name="smart_search_hint">Describe a photo, e.g. family on the beach</string>
+    <string name="smart_search_button">Search</string>
+    <string name="smart_searching">Searching…</string>
+    <string name="smart_no_results">No matching photos found yet. Try other words, or wait for indexing to progress.</string>
+    <string name="smart_no_index_yet">No photos indexed yet. Start indexing and search will work on what is scanned so far.</string>
+    <string name="smart_search_error">Search failed. Please try again.</string>
+    <string name="smart_model_needed">Smart search needs a one-time model download (%1$d MB, Wi-Fi recommended). Photos never leave your phone.</string>
+    <string name="smart_model_needed_short">Download the smart search model first</string>
+    <string name="smart_download_model">Download model</string>
+    <string name="smart_downloading_model">Downloading model… %1$d%%</string>
+    <string name="smart_download_failed">Model download failed. Check your connection and try again.</string>
+    <string name="smart_model_ready">Model ready, indexing started</string>
+    <string name="smart_indexing">Indexing photos…</string>
+    <string name="smart_indexing_progress">Indexed %1$d of %2$d photos. Search already works on scanned photos.</string>
+    <string name="smart_index_paused">Indexing paused at %1$d of %2$d photos.</string>
+    <string name="smart_index_done">All %1$d photos indexed. New photos are added automatically.</string>
+    <string name="smart_index_not_started">Indexing has not started yet. It runs in the background, newest photos first.</string>
+    <string name="smart_start_indexing">Start indexing</string>
+    <string name="smart_pause_indexing">Pause indexing</string>
+    <string name="smart_resume_indexing">Resume indexing</string>
 
     <string name="edit">Edit</string>
     <string name="open_camera">Open camera</string>

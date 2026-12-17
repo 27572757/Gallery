@@ -26,6 +26,27 @@
     <string name="swipe_deleting">מוחק…</string>
     <string name="swipe_deleted_count">נמחקו %1$d פריטים</string>
     <string name="swipe_finish_first">סיים קודם את המחיקה, או בטל את הסימונים</string>
+    <string name="smart_search">חיפוש חכם</string>
+    <string name="smart_search_hint">תאר תמונה, למשל: משפחה על החוף</string>
+    <string name="smart_search_button">חפש</string>
+    <string name="smart_searching">מחפש…</string>
+    <string name="smart_no_results">לא נמצאו תמונות מתאימות עדיין. נסה מילים אחרות, או המתן להתקדמות הסריקה.</string>
+    <string name="smart_no_index_yet">עוד לא נסרקו תמונות. התחל סריקה, והחיפוש יעבוד על מה שנסרק עד כה.</string>
+    <string name="smart_search_error">החיפוש נכשל. נסה שוב.</string>
+    <string name="smart_model_needed">החיפוש החכם צריך הורדת מודל חד־פעמית (%1$d מגה, מומלץ ב־Wi-Fi). התמונות לא יוצאות מהטלפון.</string>
+    <string name="smart_model_needed_short">קודם הורד את מודל החיפוש החכם</string>
+    <string name="smart_download_model">הורד מודל</string>
+    <string name="smart_downloading_model">מוריד מודל… %1$d%%</string>
+    <string name="smart_download_failed">הורדת המודל נכשלה. בדוק חיבור ונסה שוב.</string>
+    <string name="smart_model_ready">המודל מוכן, הסריקה התחילה</string>
+    <string name="smart_indexing">סורק תמונות…</string>
+    <string name="smart_indexing_progress">נסרקו %1$d מתוך %2$d תמונות. החיפוש כבר עובד על התמונות שנסרקו.</string>
+    <string name="smart_index_paused">הסריקה מושהית ב־%1$d מתוך %2$d תמונות.</string>
+    <string name="smart_index_done">כל %1$d התמונות נסרקו. תמונות חדשות נוספות אוטומטית.</string>
+    <string name="smart_index_not_started">הסריקה עוד לא התחילה. היא רצה ברקע, מהתמונות החדשות קודם.</string>
+    <string name="smart_start_indexing">התחל סריקה</string>
+    <string name="smart_pause_indexing">השהה סריקה</string>
+    <string name="smart_resume_indexing">המשך סריקה</string>
 
     <string name="edit">עריכה</string>
     <string name="open_camera">פתיחת מצלמה</string>

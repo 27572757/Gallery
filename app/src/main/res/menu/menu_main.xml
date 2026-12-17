@@ -18,6 +18,10 @@
         android:title="@string/swipe_cleanup"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/smart_search"
+        android:title="@string/smart_search"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/sort"
         android:icon="@drawable/ic_sort_vector"
         android:title="@string/sort_by"
