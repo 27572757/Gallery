@@ -11,6 +11,11 @@
     <string name="swipe_finish">Finish</string>
     <string name="swipe_finish_delete">Finish and delete (%1$d)</string>
     <string name="swipe_loading">Loading media…</string>
+    <string name="swipe_back">‹ Back</string>
+    <string name="swipe_loading_count">Loading media… %1$d found</string>
+    <string name="swipe_no_permission">No permission to access media</string>
+    <string name="swipe_load_error">Could not load media</string>
+    <string name="swipe_retry">Retry</string>
     <string name="swipe_no_media">No media found</string>
     <string name="swipe_no_album">No album</string>
     <string name="swipe_pick_album">Pick an album to clean</string>
