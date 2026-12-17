@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">מנקה גלריה</string>
+    <string name="app_launcher_name">גלריה</string>
     <string name="swipe_cleanup">ניקוי בהחלקה</string>
     <string name="swipe_cleanup_hint">החלק ימינה למחיקה • שמאלה לשמירה</string>
     <string name="swipe_delete">מחק</string>

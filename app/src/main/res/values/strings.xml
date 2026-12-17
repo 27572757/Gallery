@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">מנקה גלריה</string>
+    <string name="app_launcher_name">Gallery</string>
     <string name="swipe_cleanup">Swipe cleanup</string>
     <string name="swipe_cleanup_hint">Swipe right to delete • left to keep</string>
     <string name="swipe_delete">Delete</string>
