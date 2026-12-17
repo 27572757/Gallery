@@ -39,7 +39,6 @@ import java.io.File
 import org.fossify.commons.extensions.deleteFiles
 import org.fossify.commons.extensions.recycleBinPath
 import org.fossify.commons.extensions.toast
-import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.FileDirItem
 import org.fossify.gallery.R
 import org.fossify.gallery.extensions.config
@@ -73,7 +72,7 @@ import org.fossify.gallery.extensions.movePathsInRecycleBin
 )
 class SwipeCleanupActivity : SimpleActivity() {
 
-    private data class Item(val uri: Uri, val path: String, val name: String, val size: Long, val bucket: String)
+    private data class Item(val uri: Uri, val path: String, val name: String, val size: Long, val bucket: String, val dateAdded: Long = 0L)
 
     private val allItems = ArrayList<Item>()
     private var items = ArrayList<Item>()
@@ -96,6 +95,7 @@ class SwipeCleanupActivity : SimpleActivity() {
     private lateinit var finishBtn: Button
     private lateinit var undoBtn: Button
     private var inSession = false
+    @Volatile private var loading = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,6 +105,11 @@ class SwipeCleanupActivity : SimpleActivity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun statusBarHeight(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else dp(24)
+    }
 
     private fun rounded(color: String, radius: Int): GradientDrawable =
         GradientDrawable().apply {
@@ -134,27 +139,42 @@ class SwipeCleanupActivity : SimpleActivity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-        root.addView(title, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = dp(18) })
+        root.addView(title, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = statusBarHeight() + dp(10) })
+
+        val backBtn = pillButton(getString(R.string.swipe_back), "#2A303C").apply {
+            textSize = 15f
+            setPadding(dp(18), dp(6), dp(18), dp(6))
+            setOnClickListener {
+                when {
+                    inSession && marked.isNotEmpty() -> toast(getString(R.string.swipe_finish_first))
+                    inSession -> showAlbums()
+                    else -> finish()
+                }
+            }
+        }
+        root.addView(backBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+            topMargin = statusBarHeight() + dp(6); marginStart = dp(12)
+        })
 
         counter = TextView(this).apply {
             textSize = 15f
             setTextColor(Color.parseColor("#B8C0CC"))
             gravity = Gravity.CENTER
         }
-        root.addView(counter, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = dp(58) })
+        root.addView(counter, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = statusBarHeight() + dp(50) })
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progressDrawable = rounded("#0381FE", 4)
         }
         root.addView(progress, FrameLayout.LayoutParams(-1, dp(6), Gravity.TOP).apply {
-            topMargin = dp(88); leftMargin = dp(24); rightMargin = dp(24)
+            topMargin = statusBarHeight() + dp(80); leftMargin = dp(24); rightMargin = dp(24)
         })
 
         // album picker
         albumList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(110), dp(18), dp(24))
+            setPadding(dp(18), statusBarHeight() + dp(102), dp(18), dp(24))
         }
         albumScroll = ScrollView(this).apply { addView(albumList) }
         root.addView(albumScroll, FrameLayout.LayoutParams(-1, -1))
@@ -177,7 +197,7 @@ class SwipeCleanupActivity : SimpleActivity() {
         card.addView(stampDelete)
         card.addView(stampKeep)
         root.addView(card, FrameLayout.LayoutParams(-1, -1).apply {
-            setMargins(dp(16), dp(108), dp(16), dp(176))
+            setMargins(dp(16), statusBarHeight() + dp(100), dp(16), dp(176))
         })
 
         hint = TextView(this).apply {
@@ -276,57 +296,92 @@ class SwipeCleanupActivity : SimpleActivity() {
     }
 
     private fun loadMedia() {
+        if (loading) return
+        loading = true
+        inSession = false
+        showSessionUi(false)
         counter.text = getString(R.string.swipe_loading)
-        ensureBackgroundThread {
+        albumList.removeAllViews()
+        val spinner = ProgressBar(this).apply { isIndeterminate = true }
+        albumList.addView(spinner, LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(40)
+        })
+        Thread {
             val result = ArrayList<Item>()
-            val uri = MediaStore.Files.getContentUri("external")
-            val projection = arrayOf(
-                MediaStore.Files.FileColumns._ID,
-                MediaStore.Files.FileColumns.DATA,
-                MediaStore.Files.FileColumns.DISPLAY_NAME,
-                MediaStore.Files.FileColumns.SIZE,
-                MediaStore.Files.FileColumns.BUCKET_DISPLAY_NAME,
-                MediaStore.Files.FileColumns.MEDIA_TYPE
-            )
-            val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?,?)"
-            val args = arrayOf(
-                MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
-                MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
-            )
+            var error: String? = null
             try {
-                contentResolver.query(
-                    uri, projection, selection, args,
-                    "${MediaStore.Files.FileColumns.DATE_ADDED} DESC"
-                )?.use { c ->
-                    while (c.moveToNext()) {
-                        val path = c.getString(1) ?: continue
-                        if (!File(path).exists()) continue
-                        val id = c.getLong(0)
-                        val type = c.getInt(5)
-                        val itemUri = if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) {
-                            android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
-                        } else {
-                            android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-                        }
-                        result.add(
-                            Item(
-                                itemUri, path,
-                                c.getString(2) ?: File(path).name,
-                                c.getLong(3),
-                                c.getString(4) ?: getString(R.string.swipe_no_album)
-                            )
-                        )
-                    }
-                }
+                queryCollection(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, result)
+                queryCollection(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, result)
+                result.sortByDescending { it.dateAdded }
+            } catch (e: SecurityException) {
+                error = getString(R.string.swipe_no_permission)
             } catch (e: Exception) {
-                // permission or provider issue: show empty state below
+                error = getString(R.string.swipe_load_error)
             }
+            val err = error
             runOnUiThread {
+                loading = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 allItems.clear()
                 allItems.addAll(result)
-                showAlbums()
+                if (err != null && result.isEmpty()) {
+                    showLoadError(err)
+                } else {
+                    showAlbums()
+                }
+            }
+        }.start()
+    }
+
+    private fun queryCollection(collection: Uri, result: ArrayList<Item>) {
+        val projection = arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DATA,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+            MediaStore.MediaColumns.DATE_ADDED
+        )
+        contentResolver.query(
+            collection, projection, null, null,
+            "${MediaStore.MediaColumns.DATE_ADDED} DESC"
+        )?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val dataCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
+            val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+            val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+            val bucketCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            val dateCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+            while (c.moveToNext()) {
+                val path = c.getString(dataCol)
+                if (path.isNullOrEmpty()) continue
+                val id = c.getLong(idCol)
+                result.add(
+                    Item(
+                        android.content.ContentUris.withAppendedId(collection, id),
+                        path,
+                        c.getString(nameCol) ?: File(path).name,
+                        c.getLong(sizeCol),
+                        c.getString(bucketCol) ?: getString(R.string.swipe_no_album),
+                        c.getLong(dateCol)
+                    )
+                )
+                if (result.size % 500 == 0) {
+                    val count = result.size
+                    runOnUiThread {
+                        if (loading) counter.text = getString(R.string.swipe_loading_count, count)
+                    }
+                }
             }
         }
+    }
+
+    private fun showLoadError(message: String) {
+        inSession = false
+        showSessionUi(false)
+        albumList.removeAllViews()
+        counter.text = message
+        addAlbumButton(getString(R.string.swipe_retry), 0) { loadMedia() }
     }
 
     private fun showAlbums() {
@@ -335,10 +390,10 @@ class SwipeCleanupActivity : SimpleActivity() {
         albumList.removeAllViews()
         if (allItems.isEmpty()) {
             counter.text = getString(R.string.swipe_no_media)
+            addAlbumButton(getString(R.string.swipe_retry), 0) { loadMedia() }
             return
         }
         counter.text = getString(R.string.swipe_pick_album)
-        addAlbumButton(getString(R.string.swipe_all_media), allItems.size) { startSession(allItems) }
         val byBucket = allItems.groupBy { it.bucket }.entries.sortedByDescending { it.value.size }
         for ((bucket, bucketItems) in byBucket) {
             addAlbumButton(bucket, bucketItems.size) { startSession(ArrayList(bucketItems)) }
@@ -346,7 +401,7 @@ class SwipeCleanupActivity : SimpleActivity() {
     }
 
     private fun addAlbumButton(name: String, count: Int, onClick: () -> Unit) {
-        val btn = pillButton("📁  $name  ($count)", "#232833").apply {
+        val btn = pillButton(if (count > 0) "📁  $name  ($count)" else name, "#232833").apply {
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             setPadding(dp(20), 0, dp(20), 0)
             setOnClickListener { onClick() }
@@ -461,14 +516,14 @@ class SwipeCleanupActivity : SimpleActivity() {
                 } else {
                     toast(getString(R.string.swipe_deleted_count, deleted.size), Toast.LENGTH_LONG)
                 }
-                ensureBackgroundThread {
+                Thread {
                     val useRecycleBin = config.useRecycleBin
                     fileDirItems.forEach {
                         if (it.path.startsWith(recycleBinPath) || !useRecycleBin) {
                             deleteDBPath(it.path)
                         }
                     }
-                }
+                }.start()
                 allItems.removeAll(deleted.toSet())
                 showAlbums()
             }

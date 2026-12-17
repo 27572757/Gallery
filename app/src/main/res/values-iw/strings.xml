@@ -11,6 +11,11 @@
     <string name="swipe_finish">סיום</string>
     <string name="swipe_finish_delete">סיום ומחיקה (%1$d)</string>
     <string name="swipe_loading">טוען תמונות…</string>
+    <string name="swipe_back">‹ חזרה</string>
+    <string name="swipe_loading_count">טוען תמונות… נמצאו %1$d</string>
+    <string name="swipe_no_permission">אין הרשאה לגשת לתמונות</string>
+    <string name="swipe_load_error">לא הצלחתי לטעון את התמונות</string>
+    <string name="swipe_retry">נסה שוב</string>
     <string name="swipe_no_media">לא נמצאו תמונות</string>
     <string name="swipe_no_album">ללא אלבום</string>
     <string name="swipe_pick_album">בחר אלבום לניקוי</string>
