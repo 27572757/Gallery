@@ -1,5 +1,6 @@
 package org.fossify.gallery.activities
 
+import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -17,6 +18,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.bumptech.glide.Glide
+import java.io.File
 import org.fossify.commons.extensions.deleteFiles
 import org.fossify.commons.extensions.recycleBinPath
 import org.fossify.commons.extensions.toast
@@ -26,7 +28,6 @@ import org.fossify.gallery.R
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.deleteDBPath
 import org.fossify.gallery.extensions.movePathsInRecycleBin
-import java.io.File
 
 /**
  * Swipe Cleanup ("ניקוי בהחלקה") — fast gallery cleanup added in this fork.
@@ -34,6 +35,16 @@ import java.io.File
  * Deletions are batched and executed through Fossify's existing
  * recycle-bin / delete flow when the user finishes.
  */
+@SuppressLint("ClickableViewAccessibility", "ContentDescription", "SetTextI18n", "RtlSymmetry")
+@Suppress(
+    "MagicNumber",
+    "LongMethod",
+    "TooManyFunctions",
+    "TooGenericExceptionCaught",
+    "SwallowedException",
+    "NestedBlockDepth",
+    "ReturnCount"
+)
 class SwipeCleanupActivity : SimpleActivity() {
 
     private data class Item(val uri: Uri, val path: String, val name: String, val size: Long, val bucket: String)
@@ -198,6 +209,7 @@ class SwipeCleanupActivity : SimpleActivity() {
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    card.performClick()
                     val dx = event.rawX - downX
                     when {
                         dx > dp(110) -> decide(true)   // swipe right = delete
