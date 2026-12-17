@@ -157,6 +157,13 @@
         </activity>
 
         <activity
+            android:name=".activities.SwipeCleanupActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:exported="false"
+            android:label="@string/swipe_cleanup"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".activities.PhotoVideoActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="false"

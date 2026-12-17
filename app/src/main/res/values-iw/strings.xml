@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">גלריה</string>
+    <string name="app_launcher_name">מנקה גלריה</string>
+    <string name="swipe_cleanup">ניקוי בהחלקה</string>
+    <string name="swipe_cleanup_hint">החלק ימינה למחיקה • שמאלה לשמירה</string>
+    <string name="swipe_delete">מחק</string>
+    <string name="swipe_keep">שמור</string>
+    <string name="swipe_delete_stamp">מחק ✗</string>
+    <string name="swipe_keep_stamp">שמור ✓</string>
+    <string name="swipe_undo">בטל</string>
+    <string name="swipe_finish">סיום</string>
+    <string name="swipe_finish_delete">סיום ומחיקה (%1$d)</string>
+    <string name="swipe_loading">טוען תמונות…</string>
+    <string name="swipe_no_media">לא נמצאו תמונות</string>
+    <string name="swipe_no_album">ללא אלבום</string>
+    <string name="swipe_pick_album">בחר אלבום לניקוי</string>
+    <string name="swipe_all_media">כל התמונות</string>
+    <string name="swipe_marked_count">סומנו: %1$d</string>
+    <string name="swipe_done">סיימת! נשמרו %1$d, סומנו למחיקה %2$d</string>
+    <string name="swipe_moving_to_bin">מעביר %1$d פריטים לסל המיחזור…</string>
+    <string name="swipe_deleting">מוחק…</string>
+    <string name="swipe_deleted_count">נמחקו %1$d פריטים</string>
+    <string name="swipe_finish_first">סיים קודם את המחיקה, או בטל את הסימונים</string>
+
     <string name="edit">עריכה</string>
     <string name="open_camera">פתיחת מצלמה</string>
     <string name="hidden">(מוסתרת)</string>

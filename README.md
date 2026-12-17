@@ -1,3 +1,21 @@
+# מנקה גלריה (Gallery Cleaner) — personal fork of Fossify Gallery
+
+This is a personal fork of [Fossify Gallery](https://github.com/FossifyOrg/Gallery)
+(the open-source gallery app distributed on Google Play as `org.fossify.gallery`),
+licensed under GPL-3.0 like the original. Changes in this fork:
+
+- **Swipe Cleanup mode ("ניקוי בהחלקה")**: full-screen card UI for fast
+  gallery cleanup — swipe **right to delete**, swipe **left to keep**, with
+  album picker, progress, undo, and batched deletion through Fossify's
+  existing recycle-bin/delete flow. Hebrew UI strings included.
+- Personal build identity: applicationId `il.cleaner.gallery`, label
+  "מנקה גלריה", so it installs alongside the Play Store version.
+
+All original Fossify copyright and license notices are retained. If you
+distribute this fork, its source must remain available under GPL-3.0.
+
+---
+
 # Fossify Gallery
 
 <img alt="Logo" src="graphics/icon.webp" width="120" />
