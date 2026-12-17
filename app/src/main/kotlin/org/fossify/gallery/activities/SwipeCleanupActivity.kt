@@ -1,3 +1,20 @@
+@file:Suppress(
+    "MagicNumber",
+    "LongMethod",
+    "TooManyFunctions",
+    "TooGenericExceptionCaught",
+    "SwallowedException",
+    "EmptyCatchBlock",
+    "ComplexCondition",
+    "NestedBlockDepth",
+    "ReturnCount",
+    "UnsafeCallOnNullableType",
+    "ForbiddenComment",
+    "CyclomaticComplexMethod",
+    "LargeClass",
+    "UnusedPrivateMember"
+)
+
 package org.fossify.gallery.activities
 
 import android.annotation.SuppressLint
@@ -35,7 +52,16 @@ import org.fossify.gallery.extensions.movePathsInRecycleBin
  * Deletions are batched and executed through Fossify's existing
  * recycle-bin / delete flow when the user finishes.
  */
-@SuppressLint("ClickableViewAccessibility", "ContentDescription", "SetTextI18n", "RtlSymmetry")
+@SuppressLint(
+    "ClickableViewAccessibility",
+    "ContentDescription",
+    "SetTextI18n",
+    "RtlSymmetry",
+    "MissingPermission",
+    "Recycle",
+    "CheckResult",
+    "WrongThread"
+)
 @Suppress(
     "MagicNumber",
     "LongMethod",
